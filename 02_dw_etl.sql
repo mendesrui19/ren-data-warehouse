@@ -177,7 +177,7 @@ DROP TABLE tmp_gas_lng;
 CREATE TABLE tmp_gas_rntg AS
 SELECT t.timeKey, g.* FROM stg_rntg g JOIN `Time` t ON t.fullDate = g.`date` AND t.slot = 0;
 
--- load RNTGBalance (losses fica NULL)
+-- load RNTGBalance
 INSERT INTO RNTGBalance
 SELECT f.fluxKey, p.positionKey, x.timeKey, NULL, x.v
 FROM (SELECT timeKey, 'out' fx, 'Underground storage' pos, `saidas_armazenamento_subterraneo` v FROM tmp_gas_rntg
@@ -197,6 +197,18 @@ WHERE x.v IS NOT NULL;
 
 -- load RNTGStock
 INSERT INTO RNTGStock SELECT timeKey, existencias FROM tmp_gas_rntg WHERE existencias IS NOT NULL;
+
+-- calculo de losses = entradas - saidas - variacao do stock (valor diario, guardado na linha out/GRMS)
+UPDATE RNTGBalance b
+JOIN (SELECT timeKey,
+             COALESCE(entradas_armazenamento_subterraneo,0) + COALESCE(entradas_interligacoes,0) + COALESCE(entradas_tgnl,0)
+             - COALESCE(saidas_armazenamento_subterraneo,0) - COALESCE(saidas_grms,0) - COALESCE(saidas_interligacoes,0)
+             - (existencias - LAG(existencias) OVER (ORDER BY `date`)) AS losses
+      FROM tmp_gas_rntg) l ON l.timeKey = b.timeKey
+JOIN Flux f ON f.fluxKey = b.fluxKey AND f.flux_type = 'out'
+JOIN `Position` p ON p.positionKey = b.positionKey AND p.`position` = 'GRMS'
+SET b.losses = l.losses
+WHERE b.fluxKey > 0;
 DROP TABLE tmp_gas_rntg;
 
 -- load EnergyImports (Espanha = total x percentagem)
@@ -219,3 +231,8 @@ JOIN Transport tr ON tr.transport_mode = x.tm AND tr.flow_direction = 'in'
 JOIN Region r ON r.region_name = x.reg
 JOIN Month m ON m.year = x.y AND m.month = x.mo
 WHERE x.v IS NOT NULL;
+
+-- calculo de region_volume = total importado da regiao (GWh)
+UPDATE Region r
+SET r.region_volume = (SELECT SUM(e.energy_import) FROM EnergyImports e WHERE e.regionKey = r.regionKey)
+WHERE r.regionKey > 0;
