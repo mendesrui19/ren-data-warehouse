@@ -7,6 +7,7 @@ UNION ALL SELECT 'LNGStock', COUNT(*) FROM LNGStock
 UNION ALL SELECT 'RNTGBalance', COUNT(*) FROM RNTGBalance
 UNION ALL SELECT 'RNTGStock', COUNT(*) FROM RNTGStock
 UNION ALL SELECT 'EnergyImports', COUNT(*) FROM EnergyImports
+UNION ALL SELECT 'UndergroundStock', COUNT(*) FROM UndergroundStock
 UNION ALL SELECT 'Time', COUNT(*) FROM `Time`;
 
 -- energia 2024 por tipo de fonte (TWh)

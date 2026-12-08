@@ -25,6 +25,14 @@ CREATE TABLE stg_production (
   `consumo_baterias` DECIMAL(14,3),
   `injecao_baterias` DECIMAL(14,3)
 );
+DROP TABLE IF EXISTS stg_underground;
+CREATE TABLE stg_underground (
+  `date` DATE,
+  `extracao` DECIMAL(14,3),
+  `existencias` DECIMAL(14,3),
+  `percentagem` DECIMAL(14,3),
+  `injecao` DECIMAL(14,3)
+);
 DROP TABLE IF EXISTS stg_installed;
 CREATE TABLE stg_installed (
   `year` INT,
@@ -206,3 +214,14 @@ SET `year` = NULLIF(@year, ''),
     `pct_estados_unidos` = NULLIF(@pct_estados_unidos, ''),
     `pct_outros` = NULLIF(@pct_outros, ''),
     `pct_trinidade_tobago` = NULLIF(@pct_trinidade_tobago, '');
+
+LOAD DATA LOCAL INFILE '/Users/ruimendes/AMestre/AD/ETL_REN_DW/ren_tables/gas_underground_storage_daily.csv'
+INTO TABLE stg_underground
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
+LINES TERMINATED BY '\n' IGNORE 1 LINES
+(@date, @extracao, @existencias, @percentagem, @injecao)
+SET `date` = NULLIF(@date, ''),
+    `extracao` = NULLIF(@extracao, ''),
+    `existencias` = NULLIF(@existencias, ''),
+    `percentagem` = NULLIF(@percentagem, ''),
+    `injecao` = NULLIF(@injecao, '');
