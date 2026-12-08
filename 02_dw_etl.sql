@@ -59,8 +59,7 @@ INSERT INTO Transport(transport_mode, energy_carrier, flow_direction)
 SELECT x.m, 'gas', x.d
 FROM (SELECT 'tanker truck' m, 'out' d UNION ALL SELECT 'ship','out' UNION ALL SELECT 'RNTG pipeline','out'
       UNION ALL SELECT 'ship','in' UNION ALL SELECT 'interconnection','in') x;
-INSERT INTO Transport(transport_mode, energy_carrier, flow_direction)
-SELECT 'interconnection', 'electricity', d FROM (SELECT 'in' d UNION ALL SELECT 'out') x;
+INSERT INTO Transport(transport_mode, energy_carrier, flow_direction) VALUES ('interconnection', 'electricity', 'in');
 
 -- load Region
 INSERT INTO Region(region_name, region_volume)
@@ -132,7 +131,7 @@ WHERE x.v IS NOT NULL;
 
 -- eletricidade mensal
 CREATE TABLE tmp_elec AS
-SELECT YEAR(`date`) y, MONTH(`date`) mo, SUM(importacao)*0.25/1000 imp, SUM(exportacao)*0.25/1000 exp
+SELECT YEAR(`date`) y, MONTH(`date`) mo, SUM(importacao)*0.25/1000 imp
 FROM tmp_prod GROUP BY YEAR(`date`), MONTH(`date`);
 DROP TABLE tmp_prod;
 
@@ -248,7 +247,7 @@ WHERE x.v IS NOT NULL;
 
 -- load EnergyImports (eletricidade)
 INSERT INTO EnergyImports
-SELECT tr.transportKey, r.regionKey, m.monthKey, IF(tr.flow_direction = 'in', e.imp, e.exp)
+SELECT tr.transportKey, r.regionKey, m.monthKey, e.imp
 FROM tmp_elec e
 JOIN Transport tr ON tr.transport_mode = 'interconnection' AND tr.energy_carrier = 'electricity'
 JOIN Region r ON r.region_name = 'Spain'
@@ -257,6 +256,5 @@ DROP TABLE tmp_elec;
 
 -- calculo de region_volume
 UPDATE Region r
-SET r.region_volume = (SELECT SUM(e.energy_import) FROM EnergyImports e JOIN Transport t ON t.transportKey = e.transportKey
-                       WHERE e.regionKey = r.regionKey AND t.flow_direction = 'in')
+SET r.region_volume = (SELECT SUM(e.energy_import) FROM EnergyImports e WHERE e.regionKey = r.regionKey)
 WHERE r.regionKey > 0;
