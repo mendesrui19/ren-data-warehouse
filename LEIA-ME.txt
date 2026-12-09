@@ -8,6 +8,6 @@ Ordem de execucao (MySQL Workbench ou linha de comandos):
   3. 03_checks.sql    contagens por tabela, energia 2024 por tipo de fonte, colunas de cada tabela
 
 Resultados esperados: Production 1 550 116 | RNTGBalance 13 146 | LNGBalance 8 760 | RNTGStock 2 191 |
-LNGStock 2 190 | UndergroundStock 2 191 | InstalledCapacity 482 | EnergyImports 504 | Time 210 336 | 2024: 40,64 TWh renovavel, 5,17 TWh nao renovavel.
+LNGStock 2 190 | UndergroundStock 2 191 | InstalledCapacity 482 | EnergyImports 576 | Time 210 336 | 2024: 40,64 TWh renovavel, 5,17 TWh nao renovavel.
 
 Notebook de extracao (API REN -> CSV): AD_projeto_datasets_organized.ipynb

@@ -59,7 +59,7 @@ INSERT INTO Transport(transport_mode, energy_carrier, flow_direction)
 SELECT x.m, 'gas', x.d
 FROM (SELECT 'tanker truck' m, 'out' d UNION ALL SELECT 'ship','out' UNION ALL SELECT 'RNTG pipeline','out'
       UNION ALL SELECT 'ship','in' UNION ALL SELECT 'interconnection','in') x;
-INSERT INTO Transport(transport_mode, energy_carrier, flow_direction) VALUES ('interconnection', 'electricity', 'in');
+INSERT INTO Transport(transport_mode, energy_carrier, flow_direction) VALUES ('interconnection', 'electricity', 'in'), ('interconnection', 'electricity', 'out');
 
 -- load Region
 INSERT INTO Region(region_name, region_volume)
@@ -131,7 +131,7 @@ WHERE x.v IS NOT NULL;
 
 -- eletricidade mensal
 CREATE TABLE tmp_elec AS
-SELECT YEAR(`date`) y, MONTH(`date`) mo, SUM(importacao)*0.25/1000 imp
+SELECT YEAR(`date`) y, MONTH(`date`) mo, SUM(importacao)*0.25/1000 imp, SUM(exportacao)*0.25/1000 exp
 FROM tmp_prod GROUP BY YEAR(`date`), MONTH(`date`);
 DROP TABLE tmp_prod;
 
@@ -249,12 +249,20 @@ WHERE x.v IS NOT NULL;
 INSERT INTO EnergyImports
 SELECT tr.transportKey, r.regionKey, m.monthKey, e.imp
 FROM tmp_elec e
-JOIN Transport tr ON tr.transport_mode = 'interconnection' AND tr.energy_carrier = 'electricity'
+JOIN Transport tr ON tr.transport_mode = 'interconnection' AND tr.energy_carrier = 'electricity' AND tr.flow_direction = 'in'
+JOIN Region r ON r.region_name = 'Spain'
+JOIN Month m ON m.year = e.y AND m.month = e.mo;
+
+-- load EnergyImports (eletricidade, saida)
+INSERT INTO EnergyImports
+SELECT tr.transportKey, r.regionKey, m.monthKey, e.exp
+FROM tmp_elec e
+JOIN Transport tr ON tr.transport_mode = 'interconnection' AND tr.energy_carrier = 'electricity' AND tr.flow_direction = 'out'
 JOIN Region r ON r.region_name = 'Spain'
 JOIN Month m ON m.year = e.y AND m.month = e.mo;
 DROP TABLE tmp_elec;
 
 -- calculo de region_volume
 UPDATE Region r
-SET r.region_volume = (SELECT SUM(e.energy_import) FROM EnergyImports e WHERE e.regionKey = r.regionKey)
+SET r.region_volume = (SELECT SUM(e.energy_import) FROM EnergyImports e JOIN Transport t ON t.transportKey = e.transportKey WHERE e.regionKey = r.regionKey AND t.flow_direction = 'in')
 WHERE r.regionKey > 0;
